@@ -575,12 +575,11 @@ export function showApiConfigModal({ onModeChanged, notify }) {
     el('option', { value: 'live', text: 'Live Back-End API (REST/HTTPS)', selected: videoService.isLive() }),
   ]);
 
-  const currentBase = apiClient.getBaseUrl();
   const baseUrlInput = el('input', {
     type: 'url',
     className: 'text-input',
-    placeholder: 'http://localhost:8081/v1',
-    value: currentBase === 'https://api.hubposts.icode.local/v1' ? 'http://localhost:8081/v1' : currentBase,
+    placeholder: `${window.location.origin}/v1`,
+    value: apiClient.getBaseUrl(),
   });
 
   const csrfInput = el('input', {
@@ -629,13 +628,12 @@ export function showApiConfigModal({ onModeChanged, notify }) {
   const sbUrl = el('input', {
     type: 'url',
     className: 'text-input',
-    placeholder: 'https://mgeyvfzutulxueqfrfzz.supabase.co',
-    value: 'https://mgeyvfzutulxueqfrfzz.supabase.co',
+    placeholder: 'https://seu-projeto.supabase.co (via Env Var na Vercel)',
   });
   const sbKey = el('input', {
     type: 'password',
     className: 'text-input',
-    placeholder: 'Supabase service_role key (nunca salva no browser)',
+    placeholder: 'SUPABASE_SERVICE_ROLE_KEY (via Env Var na Vercel)',
     autocomplete: 'off',
   });
 
@@ -714,7 +712,7 @@ export function showApiConfigModal({ onModeChanged, notify }) {
       el('strong', { text: 'Supabase Storage & DB (Projeto hub-posts-icode)' }),
       el('div', { className: 'form-row-2' }, [sbUrl, sbKey]),
       el('div', { className: 'platform-card-foot' }, [
-        el('span', { className: 'muted-text', text: 'Redirect URI: http://localhost:8081/oauth/callback' }),
+        el('span', { className: 'muted-text', text: `Redirect URI: ${window.location.origin}/oauth/callback` }),
         saveOAuthBtn,
       ]),
       el('div', { className: 'modal-footer' }, [
@@ -808,7 +806,7 @@ export function showPlatformCredentialsModal({ platformId, redirectUri, onSaved,
     },
     [
       el('p', { className: 'muted-text', text: guide.steps }),
-      el('code', { className: 'text-input', text: redirectUri || 'http://localhost:8081/oauth/callback' }),
+      el('code', { className: 'text-input', text: redirectUri || `${window.location.origin}/oauth/callback` }),
       el('div', {}, [portalLink]),
       el('label', { className: 'field-label' }, [guide.keyLabel, keyInput]),
       el('label', { className: 'field-label' }, [guide.secretLabel, secretInput]),

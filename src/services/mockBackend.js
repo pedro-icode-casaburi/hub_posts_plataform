@@ -1,37 +1,8 @@
 /**
- * HUB_POSTS_ICODE — Didactic Example & Offline Fallback (Zero Seed Data)
- * Contém APENAS 1 item exemplar didático (somente leitura) para visualização.
- * Nenhuma conta é simulada como conectada; conexões/desconexões são 100% reais via Back-End.
+ * HUB_POSTS_ICODE — Offline Fallback (Zero Seed Data)
+ * Nenhum dado simulado ou de exemplo é inserido.
+ * Todos os vídeos e conexões de contas vêm exclusivamente do Back-End / Supabase.
  */
-
-export const DIDACTIC_EXAMPLE_VIDEO = Object.freeze({
-  id: 'EXEMPLO_DIDATICO',
-  isExample: true,
-  readOnly: true,
-  title: '[EXEMPLO DIDÁTICO] Como Estruturar um Vídeo Curto Viral (9:16)',
-  caption:
-    'Item apenas para visualização e aprendizado: 1) Hook nos primeiros 2s; 2) Vídeo vertical 9:16 (≤60s p/ YouTube Shorts e ≤90s p/ Reels); 3) Agendamento em janela de 1h (Qui/Sex/Sáb 09:00–10:00); 4) Sincronização multi-plataforma via API oficial.',
-  hashtags: ['#exemplo', '#shorts', '#reels', '#tiktok', '#didatico'],
-  durationSec: 45,
-  aspectRatio: '9:16',
-  viralScore: 95,
-  thumbnailColor: 'linear-gradient(135deg, #0284c7 0%, #4f46e5 100%)',
-  status: 'scheduled',
-  scheduledAt: null,
-  scheduleRule: {
-    days: ['thu', 'fri', 'sat'],
-    windowStart: '09:00',
-    windowEnd: '10:00',
-    timezone: 'America/Sao_Paulo',
-  },
-  timezone: 'America/Sao_Paulo',
-  platforms: {
-    instagram: { enabled: true, syncStatus: 'draft', remoteId: null },
-    youtube: { enabled: true, syncStatus: 'draft', remoteId: null },
-    tiktok: { enabled: true, syncStatus: 'draft', remoteId: null },
-  },
-  updatedAt: null,
-});
 
 const INITIAL_PLATFORMS = [
   {
@@ -62,7 +33,7 @@ const INITIAL_PLATFORMS = [
 
 class MockBackend {
   constructor() {
-    this._videos = [structuredClone(DIDACTIC_EXAMPLE_VIDEO)];
+    this._videos = [];
     this._platforms = structuredClone(INITIAL_PLATFORMS);
     this._auditCallback = null;
   }
@@ -83,14 +54,14 @@ class MockBackend {
         durationMs: 0,
         idempotencyKey: null,
         headers: { Accept: 'application/json' },
-        mode: 'EXEMPLO',
+        mode: 'OFFLINE',
       });
     }
   }
 
   async listVideos() {
-    this._log('GET', '/videos (somente exemplo didático)', 200);
-    return structuredClone(this._videos);
+    this._log('GET', '/videos (sem seed data)', 200);
+    return [];
   }
 
   async listPlatforms() {
@@ -103,27 +74,27 @@ class MockBackend {
   }
 
   async createVideo() {
-    throw new Error('Ative o Live Back-End API para criar vídeos reais.');
+    throw new Error('Conecte o Back-End API para criar e salvar vídeos no Supabase.');
   }
 
   async updateVideo() {
-    throw new Error('O item exemplar didático é somente leitura.');
+    throw new Error('Conecte o Back-End API para atualizar vídeos.');
   }
 
   async scheduleVideo() {
-    throw new Error('O item exemplar didático é somente leitura.');
+    throw new Error('Conecte o Back-End API para agendar vídeos.');
   }
 
   async publishNow() {
-    throw new Error('O item exemplar didático é somente leitura.');
+    throw new Error('Conecte o Back-End API para publicar vídeos.');
   }
 
   async syncVideo() {
-    throw new Error('O item exemplar didático é somente leitura.');
+    throw new Error('Conecte o Back-End API para sincronizar vídeos.');
   }
 
   async deleteVideo() {
-    throw new Error('O item exemplar didático não pode ser excluído.');
+    throw new Error('Conecte o Back-End API para excluir vídeos.');
   }
 }
 

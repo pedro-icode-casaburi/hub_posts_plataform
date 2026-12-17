@@ -328,7 +328,7 @@ function renderVideoRows() {
     container.replaceChildren(
       el('div', {
         className: 'empty-state',
-        text: 'Nenhum vídeo curto encontrado para os filtros selecionados.',
+        text: 'Nenhum vídeo curto na fila. Clique em "+ Novo Vídeo Curto" para enviar e agendar.',
       })
     );
     return;

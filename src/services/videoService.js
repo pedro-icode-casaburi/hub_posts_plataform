@@ -4,7 +4,7 @@
  */
 
 import { apiClient } from './apiClient.js';
-import { DIDACTIC_EXAMPLE_VIDEO, mockBackend } from './mockBackend.js';
+import { mockBackend } from './mockBackend.js';
 import { createPkceChallenge } from './oauthPkce.js';
 
 class VideoService {
@@ -37,8 +37,7 @@ class VideoService {
   async listVideos() {
     if (!this.isLive()) return mockBackend.listVideos();
     const realVideos = await apiClient.request('/videos', { method: 'GET' });
-    const list = Array.isArray(realVideos) ? realVideos : [];
-    return [structuredClone(DIDACTIC_EXAMPLE_VIDEO), ...list];
+    return Array.isArray(realVideos) ? realVideos : [];
   }
 
   async listPlatforms() {

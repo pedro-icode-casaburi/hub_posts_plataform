@@ -460,10 +460,14 @@ body {
 .video-list-header,
 .video-row {
   display: grid;
-  grid-template-columns: 36px 86px minmax(240px, 1.8fr) minmax(210px, 1.2fr) 160px 120px 210px;
+  grid-template-columns: 34px 82px minmax(220px, 1.6fr) minmax(190px, 1.1fr) minmax(150px, 0.85fr) minmax(140px, 0.75fr) minmax(220px, 1.05fr);
   align-items: center;
-  gap: 14px;
-  min-width: 1080px;
+  gap: 16px;
+  min-width: 1120px;
+}
+
+.video-row > div {
+  min-width: 0;
 }
 
 .video-list-header {
@@ -605,7 +609,8 @@ body {
 .row-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  justify-content: flex-start;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
