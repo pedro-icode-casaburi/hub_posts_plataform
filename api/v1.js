@@ -4,6 +4,7 @@
 
 import crypto from 'node:crypto';
 import {
+  createSignedUploadUrlDb,
   deleteVideoDb,
   getPlatformAccountDb,
   getStorageUsageDb,
@@ -166,6 +167,30 @@ export default async function handler(req, res) {
     if (method === 'GET' && rawPath === '/storage/usage') {
       const usage = await getStorageUsageDb();
       return res.status(200).json(usage);
+    }
+
+    // POST /v1/media/upload-url (gera URL assinada Supabase Storage com deduplicação SHA-256 + teto 850MB)
+    if (method === 'POST' && rawPath === '/media/upload-url') {
+      const { sha256, ext = '.mp4', sizeBytes = 0 } = req.body || {};
+      if (!sha256 || !/^[a-f0-9]{64}$/i.test(String(sha256))) {
+        return res.status(400).json({ code: 'INVALID_HASH', message: 'SHA-256 inválido.' });
+      }
+      if (!['.mp4', '.mov', '.webm'].includes(ext)) {
+        return res.status(400).json({ code: 'INVALID_EXT', message: 'Extensão permitida: .mp4, .mov ou .webm.' });
+      }
+      if (Number(sizeBytes) > 250 * 1024 * 1024) {
+        return res.status(413).json({ code: 'FILE_TOO_LARGE', message: 'Arquivo excede 250 MB.' });
+      }
+      const result = await createSignedUploadUrlDb({ sha256: String(sha256).toLowerCase(), ext, sizeBytes });
+      await insertAuditLogDb({
+        eventType: result.deduplicated ? 'MEDIA_DEDUPLICATED' : 'MEDIA_SIGNED_URL',
+        method,
+        path: rawPath,
+        statusCode: 200,
+        ipHash: hashClientIp(req),
+        detail: `Signed upload URL (dedup=${result.deduplicated}, size=${sizeBytes})`,
+      });
+      return res.status(200).json(result);
     }
 
     // POST /v1/media/upload (deduplicado SHA-256 + teto 850MB no Supabase Storage)

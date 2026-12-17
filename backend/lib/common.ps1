@@ -1,4 +1,4 @@
-﻿# HUB_POSTS_ICODE — Common Backend Utilities (PowerShell 5.1 + .NET)
+# HUB_POSTS_ICODE — Common Backend Utilities (PowerShell 5.1 + .NET)
 
 Add-Type -AssemblyName System.Net.Http
 Add-Type -AssemblyName System.Web.Extensions

@@ -230,6 +230,61 @@ export async function getStorageUsageDb() {
   };
 }
 
+export async function createSignedUploadUrlDb({ sha256, ext, sizeBytes }) {
+  const { url, key, enabled } = getSupabaseConfig();
+  if (!enabled) throw new Error('Supabase não configurado.');
+
+  // 1. Deduplication check
+  const existing = await sbFetch(
+    `videos?media_sha256=eq.${encodeURIComponent(sha256)}&deleted_at=is.null&video_url=not.is.null&select=video_url,media_size_bytes&limit=1`
+  );
+  if (existing?.[0]?.video_url) {
+    return {
+      deduplicated: true,
+      signedUploadUrl: null,
+      cdnUrl: existing[0].video_url,
+      sha256,
+      sizeBytes: Number(existing[0].media_size_bytes) || Number(sizeBytes) || 0,
+    };
+  }
+
+  // 2. Storage quota guard (850 MB ceiling)
+  const usage = await getStorageUsageDb();
+  if (usage.usedBytes + Number(sizeBytes || 0) > MAX_STORAGE_QUOTA_BYTES) {
+    const err = new Error(
+      `Limite seguro de armazenamento Supabase (${usage.limitMb} MB) atingido (${usage.usedMb} MB usados).`
+    );
+    err.status = 413;
+    throw err;
+  }
+
+  // 3. Create Supabase Storage signed upload URL (bypasses Vercel 4.5MB limit, up to 250MB)
+  const objectPath = `${sha256}${ext}`;
+  const signRes = await fetch(`${url}/storage/v1/object/upload/sign/videos-9-16/${objectPath}`, {
+    method: 'POST',
+    headers: {
+      apikey: key,
+      Authorization: `Bearer ${key}`,
+      'Content-Type': 'application/json',
+      'x-upsert': 'true',
+    },
+    body: JSON.stringify({}),
+  });
+  const signJson = await signRes.json();
+  if (!signRes.ok || !signJson?.url) {
+    throw new Error(signJson?.message || `Erro ao gerar URL assinada Supabase (${signRes.status}).`);
+  }
+
+  const signedUploadUrl = signJson.url.startsWith('http') ? signJson.url : `${url}/storage/v1${signJson.url}`;
+  return {
+    deduplicated: false,
+    signedUploadUrl,
+    cdnUrl: `${url}/storage/v1/object/public/videos-9-16/${objectPath}`,
+    sha256,
+    sizeBytes: Number(sizeBytes) || 0,
+  };
+}
+
 export async function uploadMediaToSupabaseStorage({ buffer, contentType, ext, sha256 }) {
   const { url, key, enabled } = getSupabaseConfig();
   if (!enabled) throw new Error('Supabase não configurado.');

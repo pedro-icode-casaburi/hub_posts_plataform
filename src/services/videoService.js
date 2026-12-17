@@ -114,6 +114,41 @@ class VideoService {
 
   async uploadMediaToCdn(file) {
     if (!this.isLive() || !file) return null;
+
+    // 1. Tenta fluxo de Signed Upload URL (ideal para Vercel: suporta até 250MB direto no Supabase Storage)
+    try {
+      const buf = await file.arrayBuffer();
+      const digest = await crypto.subtle.digest('SHA-256', buf);
+      const sha256 = Array.from(new Uint8Array(digest))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+      const ext = file.type === 'video/quicktime' ? '.mov' : file.type === 'video/webm' ? '.webm' : '.mp4';
+
+      const ticket = await apiClient.request('/media/upload-url', {
+        method: 'POST',
+        body: { sha256, ext, contentType: file.type || 'video/mp4', sizeBytes: file.size },
+        retry: false,
+      });
+
+      if (ticket?.deduplicated && ticket?.cdnUrl) {
+        return ticket;
+      }
+      if (ticket?.signedUploadUrl) {
+        const putRes = await fetch(ticket.signedUploadUrl, {
+          method: 'PUT',
+          headers: { 'Content-Type': file.type || 'video/mp4' },
+          body: file,
+        });
+        if (!putRes.ok) {
+          throw new Error(`Falha no upload direto ao Supabase Storage (${putRes.status}).`);
+        }
+        return ticket;
+      }
+    } catch (err) {
+      if (err?.status !== 404) throw err;
+    }
+
+    // 2. Fallback para upload via Back-End (/media/upload)
     return apiClient.request('/media/upload', {
       method: 'POST',
       body: file,
