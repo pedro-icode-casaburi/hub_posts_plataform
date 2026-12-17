@@ -1,4 +1,4 @@
-# HUB_POSTS_ICODE — Common Backend Utilities (PowerShell 5.1 + .NET)
+﻿# HUB_POSTS_ICODE — Common Backend Utilities (PowerShell 5.1 + .NET)
 
 Add-Type -AssemblyName System.Net.Http
 Add-Type -AssemblyName System.Web.Extensions
@@ -9,7 +9,10 @@ $script:JsonSerializer.MaxJsonLength = 52428800
 function ConvertTo-SafeJson {
   param([Parameter(Mandatory = $false)]$Data)
   if ($null -eq $Data) { return "null" }
-  return $script:JsonSerializer.Serialize($Data)
+  if ($Data -is [System.Collections.ArrayList] -and $Data.Count -eq 0) { return "[]" }
+  if ($Data -is [System.Array] -and $Data.Length -eq 0) { return "[]" }
+  $json = ConvertTo-Json -InputObject $Data -Depth 12 -Compress
+  return $json
 }
 
 function ConvertFrom-SafeJson {

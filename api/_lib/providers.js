@@ -124,6 +124,29 @@ export class TikTokProvider extends BasePlatformProvider {
     }
     return { remoteId: data.data?.publish_id, syncStatus: 'syncing' };
   }
+
+  async syncStatus(account, remoteId) {
+    const tokenData = this.requireAccessToken(account);
+    if (!remoteId) return { remoteId: null, syncStatus: 'draft' };
+    const res = await fetch('https://open.tiktokapis.com/v2/post/publish/status/fetch/', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${tokenData.accessToken}`,
+        'Content-Type': 'application/json; charset=UTF-8',
+      },
+      body: JSON.stringify({ publish_id: remoteId }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(`Falha sync TikTok HTTP ${res.status}`);
+    const st = data?.data?.status;
+    const syncStatus =
+      st === 'PUBLISH_COMPLETE' || st === 'SEND_TO_USER_INBOX'
+        ? 'published'
+        : st === 'FAILED'
+          ? 'failed'
+          : 'syncing';
+    return { remoteId, syncStatus, error: syncStatus === 'failed' ? data?.data?.fail_reason : null };
+  }
 }
 
 export class YouTubeProvider extends BasePlatformProvider {
@@ -230,6 +253,20 @@ export class YouTubeProvider extends BasePlatformProvider {
     if (!putRes.ok || !putJson.id) throw new Error(putJson?.error?.message || 'Falha no upload YouTube Shorts.');
     return { remoteId: putJson.id, syncStatus: 'published' };
   }
+
+  async syncStatus(account, remoteId) {
+    const tokenData = this.requireAccessToken(account);
+    if (!remoteId) return { remoteId: null, syncStatus: 'draft' };
+    const res = await fetch(
+      `https://www.googleapis.com/youtube/v3/videos?part=status,processingDetails&id=${encodeURIComponent(remoteId)}`,
+      { headers: { Authorization: `Bearer ${tokenData.accessToken}` } }
+    );
+    const data = await res.json();
+    if (!res.ok) throw new Error(`Falha sync YouTube HTTP ${res.status}`);
+    const proc = data?.items?.[0]?.processingDetails?.processingStatus;
+    const syncStatus = proc === 'failed' ? 'failed' : proc === 'processing' ? 'syncing' : 'published';
+    return { remoteId, syncStatus };
+  }
 }
 
 export class InstagramProvider extends BasePlatformProvider {
@@ -311,6 +348,35 @@ export class InstagramProvider extends BasePlatformProvider {
     }
     return { remoteId: createJson.id, syncStatus: 'syncing' };
   }
+
+  async syncStatus(account, remoteId) {
+    const tokenData = this.requireAccessToken(account);
+    if (!remoteId) return { remoteId: null, syncStatus: 'draft' };
+    const ver = process.env.INSTAGRAM_GRAPH_VERSION || 'v21.0';
+    const res = await fetch(
+      `https://graph.facebook.com/${ver}/${encodeURIComponent(remoteId)}?fields=id,status_code,status&access_token=${encodeURIComponent(tokenData.accessToken)}`
+    );
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error?.message || `Falha sync Instagram HTTP ${res.status}`);
+    if (data.status_code === 'FINISHED' && tokenData.igUserId) {
+      const pubRes = await fetch(`https://graph.facebook.com/${ver}/${tokenData.igUserId}/media_publish`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ creation_id: remoteId, access_token: tokenData.accessToken }),
+      });
+      const pubJson = await pubRes.json();
+      if (pubRes.ok && pubJson.id) {
+        return { remoteId: pubJson.id, syncStatus: 'published' };
+      }
+    }
+    const syncStatus =
+      data.status_code === 'ERROR' || data.status_code === 'EXPIRED'
+        ? 'failed'
+        : data.status_code === 'IN_PROGRESS'
+          ? 'syncing'
+          : 'published';
+    return { remoteId, syncStatus };
+  }
 }
 
 export class PlatformProviderFactory {
@@ -337,4 +403,8 @@ export function completeProviderOAuth(provider, params) {
 
 export function publishToProvider(provider, account, video) {
   return PlatformProviderFactory.get(provider).publishShort(account, video);
+}
+
+export function syncProviderStatus(provider, account, remoteId) {
+  return PlatformProviderFactory.get(provider).syncStatus(account, remoteId);
 }

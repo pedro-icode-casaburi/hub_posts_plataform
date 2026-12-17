@@ -18,7 +18,7 @@ import {
   upsertPlatformAccountDb,
   upsertVideoDb,
 } from './_lib/supabase.js';
-import { getProviderAuthUrl, publishToProvider } from './_lib/providers.js';
+import { getProviderAuthUrl, publishToProvider, syncProviderStatus } from './_lib/providers.js';
 import {
   getCsrfSigningKey,
   hashClientIp,
@@ -114,12 +114,22 @@ export default async function handler(req, res) {
     if (method === 'GET' && rawPath === '/platforms') {
       const rows = await listPlatformsDb();
       const names = { instagram: 'Instagram Reels', youtube: 'YouTube Shorts', tiktok: 'TikTok' };
+      const host = req.headers['x-forwarded-host'] || req.headers.host;
+      const proto = req.headers['x-forwarded-proto'] || 'https';
+      const redirectUri = process.env.OAUTH_REDIRECT_URI || `${proto}://${host}/oauth/callback`;
+      const configuredMap = {
+        tiktok: Boolean(process.env.TIKTOK_CLIENT_KEY),
+        youtube: Boolean(process.env.YOUTUBE_CLIENT_ID),
+        instagram: Boolean(process.env.INSTAGRAM_APP_ID),
+      };
       return res.status(200).json(
         rows.map((r) => ({
           id: r.provider,
           name: names[r.provider] || r.provider,
           handle: r.handle,
           connected: r.connected,
+          configured: configuredMap[r.provider] || false,
+          redirectUri,
           lastSyncAt: r.last_sync_at,
           tokenHealth: r.token_health,
           scopes: r.scopes || [],
@@ -401,6 +411,39 @@ export default async function handler(req, res) {
         }
       }
       existing.status = anyFail && !anyPub && !anySync ? 'failed' : anySync ? 'syncing' : anyPub ? 'published' : existing.status;
+      existing.updatedAt = new Date().toISOString();
+      const saved = await upsertVideoDb(existing);
+      return res.status(200).json(saved);
+    }
+
+    // POST /v1/videos/:id/sync
+    const syncMatch = rawPath.match(/^\/videos\/([^/]+)\/sync$/);
+    if (method === 'POST' && syncMatch) {
+      const existing = await getVideoDb(syncMatch[1]);
+      if (!existing) return res.status(404).json({ code: 'NOT_FOUND', message: 'Vídeo não encontrado.' });
+      const accounts = await listPlatformsDb();
+      const byId = Object.fromEntries(accounts.map((a) => [a.provider, a]));
+      let anyPub = false;
+      let anySync = false;
+      let anyFail = false;
+
+      for (const pId of ['instagram', 'youtube', 'tiktok']) {
+        const pState = existing.platforms[pId];
+        if (!pState?.enabled || !pState.remoteId) continue;
+        try {
+          const out = await syncProviderStatus(pId, byId[pId], pState.remoteId);
+          pState.remoteId = out.remoteId;
+          pState.syncStatus = out.syncStatus;
+          pState.error = out.error || null;
+          if (out.syncStatus === 'published') anyPub = true;
+          else if (out.syncStatus === 'syncing') anySync = true;
+          else if (out.syncStatus === 'failed') anyFail = true;
+        } catch (err) {
+          pState.error = err.message;
+          anyFail = true;
+        }
+      }
+      existing.status = anySync ? 'syncing' : anyFail && !anyPub ? 'failed' : anyPub ? 'published' : existing.status;
       existing.updatedAt = new Date().toISOString();
       const saved = await upsertVideoDb(existing);
       return res.status(200).json(saved);
