@@ -1,0 +1,13 @@
+{
+  "name": "hub-posts-icode",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "HUB_POSTS_ICODE — Agendamento & Sincronização Multi-Plataforma de Vídeos Curtos (TikTok, YouTube Shorts, Instagram Reels) com Supabase e Vercel",
+  "scripts": {
+    "dev:local": "powershell -ExecutionPolicy Bypass -File ./start-all.ps1"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

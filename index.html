@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; object-src 'none'; base-uri 'self'; form-action 'self';"
+  />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>HUB_POSTS_ICODE — Agendamento & Sincronização de Vídeos Curtos Virais</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles/main.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Studio Header -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div class="brand-mark" aria-hidden="true">HP</div>
+        <div>
+          <div class="brand-title">
+            <span>HUB_POSTS_ICODE</span>
+            <span class="badge badge-info">SHORT-FORM VIRAL SYNC</span>
+          </div>
+          <p class="brand-sub">Agendamento &amp; Sincronização Multi-Plataforma (9:16)</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btnApiConfig" class="btn btn-ghost" type="button" title="Configurar Back-End e Modo API">
+          <span id="apiModeDot" class="status-dot dot-amber"></span>
+          <span id="apiModeLabel">Sandbox API</span>
+        </button>
+
+        <button id="btnSecurityPanel" class="btn btn-ghost" type="button" title="Painel de Cyber-Segurança e Auditoria">
+          <span class="shield-icon" aria-hidden="true">&#128737;</span>
+          <span>Segurança &amp; Auditoria</span>
+          <span id="auditCountBadge" class="pill-count">0</span>
+        </button>
+
+        <button id="btnNewVideo" class="btn btn-primary" type="button">
+          <span>+ Novo Vídeo Curto</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- Platform Connections & KPI Strip -->
+      <section class="overview-grid" aria-label="Conexões de Plataformas e Resumo">
+        <div class="panel platforms-panel">
+          <div class="panel-header">
+            <h2>Plataformas Conectadas (OAuth 2.0 + PKCE)</h2>
+            <span class="muted-text">Tokens armazenados apenas no Back-End Vault</span>
+          </div>
+          <div id="platformsContainer" class="platforms-strip"></div>
+        </div>
+
+        <div class="panel kpi-panel">
+          <div class="panel-header">
+            <h2>Fila de Publicação</h2>
+            <span id="lastRefreshLabel" class="muted-text">Atualizado agora</span>
+          </div>
+          <div id="kpiContainer" class="kpi-strip"></div>
+        </div>
+      </section>
+
+      <!-- Toolbar & Filters -->
+      <section class="panel list-panel" aria-label="Lista de Vídeos Curtos Virais">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <div class="search-box">
+              <input
+                id="searchInput"
+                type="search"
+                placeholder="Buscar título, legenda ou #hashtag..."
+                maxlength="100"
+                autocomplete="off"
+              />
+            </div>
+
+            <div id="statusFilters" class="filter-pills" role="group" aria-label="Filtrar por status"></div>
+          </div>
+
+          <div class="toolbar-right">
+            <select id="platformFilter" class="select-input" aria-label="Filtrar por plataforma">
+              <option value="all">Todas as Plataformas</option>
+              <option value="instagram">Instagram Reels</option>
+              <option value="youtube">YouTube Shorts</option>
+              <option value="tiktok">TikTok</option>
+            </select>
+
+            <button id="btnRefresh" class="btn btn-ghost" type="button" title="Recarregar fila">
+              &#8635; Sincronizar Fila
+            </button>
+          </div>
+        </div>
+
+        <!-- Bulk Selection Bar -->
+        <div id="bulkBar" class="bulk-bar hidden">
+          <span id="bulkCountLabel">0 selecionados</span>
+          <div class="bulk-actions">
+            <button id="btnBulkSchedule" class="btn btn-sm btn-secondary" type="button">Agendar em Lote</button>
+            <button id="btnBulkSync" class="btn btn-sm btn-secondary" type="button">Sincronizar Status</button>
+            <button id="btnBulkDelete" class="btn btn-sm btn-danger" type="button">Excluir Selecionados</button>
+          </div>
+        </div>
+
+        <!-- Row-style Video List -->
+        <div class="video-table-wrap">
+          <div class="video-list-header" role="row">
+            <div class="col-check">
+              <input id="selectAllCheckbox" type="checkbox" aria-label="Selecionar todos os vídeos" />
+            </div>
+            <div class="col-thumb">Vídeo (9:16)</div>
+            <div class="col-info">Título, Legenda &amp; Hashtags</div>
+            <div class="col-platforms">Plataformas &amp; Sync</div>
+            <div class="col-schedule">Agendamento</div>
+            <div class="col-status">Status</div>
+            <div class="col-actions">Ações</div>
+          </div>
+          <div id="videoRowsContainer" class="video-rows" role="list"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal Backdrop -->
+  <div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div id="modalContent" class="modal-card"></div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

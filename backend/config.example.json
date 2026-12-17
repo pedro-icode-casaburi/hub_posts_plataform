@@ -1,0 +1,33 @@
+{
+  "server": {
+    "port": 8081,
+    "allowedOrigin": "http://localhost:8080",
+    "publicBaseUrl": "http://localhost:8081",
+    "oauthRedirectUri": "http://localhost:8081/oauth/callback"
+  },
+  "supabase": {
+    "url": "",
+    "serviceRoleKey": ""
+  },
+  "tiktok": {
+    "clientKey": "",
+    "clientSecret": "",
+    "scopes": "user.info.basic,video.upload,video.publish",
+    "publishMode": "direct",
+    "privacyLevel": "SELF_ONLY"
+  },
+  "youtube": {
+    "clientId": "",
+    "clientSecret": "",
+    "scopes": "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly",
+    "defaultCategoryId": "22",
+    "defaultPrivacyStatus": "private"
+  },
+  "instagram": {
+    "appId": "",
+    "appSecret": "",
+    "graphApiVersion": "v21.0",
+    "scopes": "instagram_basic,instagram_content_publish,pages_show_list",
+    "shareToFeed": true
+  }
+}

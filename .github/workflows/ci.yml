@@ -1,0 +1,28 @@
+name: HUB_POSTS_ICODE CI
+
+on:
+  push:
+    branches: [main, staging, "feature/**"]
+  pull_request:
+    branches: [main, staging]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Check JS syntax (Front-End & Vercel API)
+        run: |
+          for f in $(find src api -name "*.js"); do
+            node --check "$f"
+          done
+      - name: Report target environment by branch
+        run: |
+          if [ "${{ github.ref_name }}" = "main" ]; then
+            echo "Target: Vercel Production (main)"
+          else
+            echo "Target: Vercel Preview (${{ github.ref_name }})"
+          fi
